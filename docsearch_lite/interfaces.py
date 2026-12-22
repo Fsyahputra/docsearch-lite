@@ -37,3 +37,9 @@ class IndexStore(Protocol):
         ...
 
 
+class LlmClient(Protocol):
+    """Local answering boundary. Must not call cloud or internet services."""
+
+    def complete(self, *, system_prompt: str, user_prompt: str) -> str:
+        """Return the model's answer text."""
+        ...

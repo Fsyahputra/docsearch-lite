@@ -285,6 +285,21 @@ class FakeIndex:
         return list(self.hits[:k])
 
 
+class FakeLlm:
+    """LlmClient double recording prompts."""
+
+    def __init__(self, answer: str = "Jawaban berdasarkan konteks.") -> None:
+        self.answer = answer
+        self.calls: list[tuple[str, str]] = []
+        self.error: Exception | None = None
+
+    def complete(self, *, system_prompt: str, user_prompt: str) -> str:
+        self.calls.append((system_prompt, user_prompt))
+        if self.error is not None:
+            raise self.error
+        return self.answer
+
+
 def deny_path_read(monkeypatch, target: Path) -> None:
     """Make a single file look unreadable without relying on chmod/root."""
     resolved_target = Path(target).resolve()

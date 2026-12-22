@@ -10,7 +10,19 @@ from pydantic import BeforeValidator
 
 from ..models import Stats
 from ..service import SearchService
-from .schemas import DocumentResponse, HealthResponse, IndexStatsResponse, IngestRequest, IngestResponse, SearchResponse, SearchHitResponse, DocumentChunkResponse
+from .schemas import (
+    AskRequest,
+    AskResponse,
+    DocumentResponse,
+    HealthResponse,
+    IndexStatsResponse,
+    IngestRequest,
+    IngestResponse,
+    SearchResponse,
+    SearchHitResponse,
+    DocumentChunkResponse,
+    AskCitationResponse,
+)
 
 router = APIRouter()
 
@@ -111,3 +123,19 @@ def health(service: ServiceDep) -> HealthResponse:
     )
 
 
+@router.post("/ask", response_model=AskResponse)
+def ask(payload: AskRequest, service: ServiceDep) -> AskResponse:
+    """Answer a question from retrieved chunks using the local LLM."""
+    answer = service.ask(payload.question, payload.k)
+    return AskResponse(
+        answer=answer.answer,
+        citations=[
+            AskCitationResponse(
+                chunk_id=citation.chunk_id,
+                document_id=citation.document_id,
+                file_name=citation.file_name,
+                snippet=citation.snippet,
+            )
+            for citation in answer.citations
+        ],
+    )

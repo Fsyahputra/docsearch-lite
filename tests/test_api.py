@@ -7,12 +7,14 @@ from fastapi.testclient import TestClient
 
 from docsearch_lite.adapters.sqlite import SQLiteIndexStore
 from docsearch_lite.api.app import create_app
+from docsearch_lite.errors import LlmUnavailableError
 from docsearch_lite.tfidf import Tfidf
 from docsearch_lite.service import SearchService
 
 from tests.support import (
     MANIFEST,
     SAMPLE_DATA,
+    FakeLlm,
     SpyStore,
     assert_error,
     make_settings,
@@ -176,6 +178,7 @@ def test_ingest_body_validation_and_path_errors(client, tmp_path) -> None:
         assert_error(response, status_code, code)
 
 
+
 def test_unknown_route_uses_http_error_envelope(client) -> None:
     response = client.get("/route-that-does-not-exist")
     assert_error(response, 404, "http_error")
@@ -202,14 +205,120 @@ def test_lifespan_rebuilds_index_after_restart(tmp_path) -> None:
         assert search.json()["results"][0]["file_name"] == "pencarian_arsip.txt"
 
 
-def test_search_and_health_do_not_touch_the_store(tmp_path) -> None:
+def test_ask_disabled_and_validation_envelopes(client) -> None:
+    disabled = client.post("/ask", json={"question": "apa itu chunking?"})
+    assert_error(disabled, 503, "llm_disabled")
+
+    empty = client.post("/ask", json={"question": "!!!"})
+    assert_error(empty, 400, "empty_question")
+
+    bad_k = client.post("/ask", json={"question": "apa itu chunking?", "k": 0})
+    assert_error(bad_k, 400, "invalid_k")
+
+    missing = client.post("/ask", json={})
+    assert_error(missing, 422, "validation_error")
+
+    extra = client.post(
+        "/ask", json={"question": "apa itu chunking?", "extra": True}
+    )
+    assert_error(extra, 422, "validation_error")
+
+
+def test_ask_no_hit_and_success_with_fake_llm(tmp_path) -> None:
+    settings = make_settings(tmp_path, llm_enabled=True)
+    fake_llm = FakeLlm(answer="Jawaban dari konteks lokal.")
+    service = SearchService(
+        settings=settings,
+        store=SQLiteIndexStore(settings.db_path),
+        index=Tfidf(),
+        llm=fake_llm,
+    )
+    app = create_app(settings, service)
+    with TestClient(app) as client:
+        _ingest_sample(client)
+
+        search = client.get(
+            "/search", params={"q": "sliding window", "k": 2}
+        )
+        assert search.status_code == 200, search.text
+        search_hits = search.json()["results"]
+        assert search_hits
+
+        response = client.post(
+            "/ask", json={"question": "sliding window", "k": 2}
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["answer"] == "Jawaban dari konteks lokal."
+        assert [citation["chunk_id"] for citation in body["citations"]] == [
+            hit["chunk_id"] for hit in search_hits
+        ]
+        assert len(fake_llm.calls) == 1
+        system_prompt, user_prompt = fake_llm.calls[0]
+        prompt = f"{system_prompt}\n{user_prompt}"
+        assert "sliding window" in prompt
+        for hit in search_hits:
+            assert hit["chunk_id"] in prompt
+            assert hit["snippet"] in prompt
+
+        no_hit = client.post(
+            "/ask", json={"question": "zzzznotfound", "k": 2}
+        )
+        assert no_hit.status_code == 200, no_hit.text
+        assert no_hit.json() == {
+            "answer": "No relevant documents found.",
+            "citations": [],
+        }
+        assert len(fake_llm.calls) == 1
+
+
+def test_ask_enabled_without_client_is_unavailable(tmp_path) -> None:
+    settings = make_settings(tmp_path, llm_enabled=True)
+    service = SearchService(
+        settings=settings,
+        store=SQLiteIndexStore(settings.db_path),
+        index=Tfidf(),
+        llm=None,
+    )
+    app = create_app(settings, service)
+    with TestClient(app) as client:
+        _ingest_sample(client)
+
+        response = client.post("/ask", json={"question": "sliding window"})
+
+    assert_error(response, 503, "llm_unavailable")
+
+
+def test_ask_fake_llm_failure_is_unavailable(tmp_path) -> None:
+    settings = make_settings(tmp_path, llm_enabled=True)
+    fake_llm = FakeLlm()
+    fake_llm.error = LlmUnavailableError()
+    service = SearchService(
+        settings=settings,
+        store=SQLiteIndexStore(settings.db_path),
+        index=Tfidf(),
+        llm=fake_llm,
+    )
+    app = create_app(settings, service)
+    with TestClient(app) as client:
+        _ingest_sample(client)
+
+        response = client.post("/ask", json={"question": "sliding window"})
+
+    assert_error(response, 503, "llm_unavailable")
+    assert len(fake_llm.calls) == 1
+
+
+def test_search_and_health_do_not_touch_store_or_llm(tmp_path) -> None:
     settings = make_settings(tmp_path)
     real_store = SQLiteIndexStore(settings.db_path)
     spy_store = SpyStore(real_store)
+    fake_llm = FakeLlm()
     service = SearchService(
         settings=settings,
         store=spy_store,
         index=Tfidf(),
+        llm=fake_llm,
     )
     app = create_app(settings, service)
     with TestClient(app) as client:
@@ -219,7 +328,9 @@ def test_search_and_health_do_not_touch_the_store(tmp_path) -> None:
         search = client.get("/search", params={"q": "offline search"})
         assert search.status_code == 200, search.text
         assert spy_store.calls == []
+        assert fake_llm.calls == []
 
         health = client.get("/health")
         assert health.status_code == 200, health.text
         assert spy_store.calls == []
+        assert fake_llm.calls == []

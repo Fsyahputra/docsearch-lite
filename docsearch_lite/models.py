@@ -76,3 +76,19 @@ class SearchHit:
     end_char: int
 
 
+@dataclass(frozen=True, slots=True)
+class AskCitation:
+    """A chunk used as context for an answer."""
+
+    chunk_id: str
+    document_id: str
+    file_name: str
+    snippet: str
+
+
+@dataclass(frozen=True, slots=True)
+class AskAnswer:
+    """Answer text plus the chunks it is allowed to cite."""
+
+    answer: str
+    citations: tuple[AskCitation, ...]

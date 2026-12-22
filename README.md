@@ -21,6 +21,16 @@ curl 'http://127.0.0.1:8000/search?q=sliding%20window&k=2'
 curl 'http://127.0.0.1:8000/health'
 ```
 
+## Optional answering
+
+`/ask` is off by default. With a local Ollama running:
+
+```bash
+DOCSEARCH_LLM_ENABLED=true uv run python -m docsearch_lite
+curl -X POST http://127.0.0.1:8000/ask \
+  -H 'Content-Type: application/json' -d '{"question":"sliding window","k":2}'
+```
+
 ## Test
 
 ```bash

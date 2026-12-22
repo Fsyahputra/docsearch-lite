@@ -9,17 +9,49 @@ from pathlib import Path
 
 from .chunking import split_chunks
 from .config import Settings
-from .models import Chunk, Document, DocumentDetail, Stats, IngestResult, SearchHit
-from .errors import DocSearchError, DocumentNotFoundError, EmptyFileError, EmptyQueryError, FileDecodeError, FileTooLargeError, FileUnreadableError, IngestPathNotFoundError, IngestPathNotReadableError, InvalidIngestPathError, InvalidKError
+from .models import (
+    AskAnswer,
+    AskCitation,
+    Chunk,
+    Document,
+    DocumentDetail,
+    Stats,
+    IngestResult,
+    SearchHit,
+)
+from .errors import (
+    DocSearchError,
+    DocumentNotFoundError,
+    EmptyFileError,
+    EmptyQuestionError,
+    EmptyQueryError,
+    FileDecodeError,
+    FileTooLargeError,
+    FileUnreadableError,
+    IngestPathNotFoundError,
+    IngestPathNotReadableError,
+    InvalidIngestPathError,
+    InvalidKError,
+    LlmDisabledError,
+    LlmUnavailableError,
+)
 from .ids import document_id_for_path
-from .interfaces import IndexStore
+from .interfaces import IndexStore, LlmClient
 from .tfidf import Tfidf
 from .tokenization import count_terms, tokenize
 
 _SUPPORTED_SUFFIXES = frozenset({".txt", ".md", ".markdown"})
 _MIN_K = 1
 _MAX_K = 50
+_NO_HIT_ANSWER = "No relevant documents found."
 
+_ASK_SYSTEM_PROMPT = (
+    "You are a document search assistant. Answer the user's question "
+    "using only the provided context chunks. Support every claim with the "
+    "marker [<chunk_id>] of the chunk it comes from. If the context does "
+    "not contain the answer, say so plainly. Never invent chunk ids that "
+    "are not present in the context."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,10 +151,12 @@ class SearchService:
         settings: Settings,
         store: IndexStore,
         index: Tfidf,
+        llm: LlmClient | None = None,
     ) -> None:
         self._settings = settings
         self._store = store
         self._index = index
+        self._llm = llm
 
     def initialize(self) -> None:
         """Initialize the store and rebuild the in-memory index from raw data."""
@@ -206,3 +240,36 @@ class SearchService:
         """Return in-memory index size. Health does not probe external services."""
         return self._index.stats
 
+    def ask(self, question: str, k: int = 5) -> AskAnswer:
+        """Retrieve context and ask the local LLM, with chunk-id citations."""
+        if not tokenize(question):
+            raise EmptyQuestionError()
+        self._validate_k(k)
+        if not self._settings.llm_enabled:
+            raise LlmDisabledError()
+        if self._llm is None:
+            raise LlmUnavailableError()
+
+        hits = self.search(question, k)
+        if not hits:
+            return AskAnswer(answer=_NO_HIT_ANSWER, citations=())
+
+        citations = tuple(
+            AskCitation(
+                chunk_id=hit.chunk_id,
+                document_id=hit.document_id,
+                file_name=hit.file_name,
+                snippet=hit.snippet,
+            )
+            for hit in hits
+        )
+        context = "\n\n".join(f"[{hit.chunk_id}]\n{hit.snippet}" for hit in hits)
+        user_prompt = f"Question: {question}\n\nContext:\n{context}"
+        try:
+            answer = self._llm.complete(
+                system_prompt=_ASK_SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+            )
+        except Exception as exc:
+            raise LlmUnavailableError() from exc
+        return AskAnswer(answer=answer, citations=citations)

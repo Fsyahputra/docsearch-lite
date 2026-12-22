@@ -14,13 +14,26 @@ from docsearch_lite.errors import DocSearchError
 from docsearch_lite.ids import document_id_for_path
 from docsearch_lite.service import SearchService
 
-from tests.support import FakeIndex, FakeStore, assert_docsearch_error, deny_directory_listing, deny_path_read, make_chunk, make_document, make_search_hit, make_settings, write_bytes_file, write_text_file
+from tests.support import (
+    FakeIndex,
+    FakeLlm,
+    FakeStore,
+    assert_docsearch_error,
+    deny_directory_listing,
+    deny_path_read,
+    make_chunk,
+    make_document,
+    make_search_hit,
+    make_settings,
+    write_bytes_file,
+    write_text_file,
+)
 
 
-def _service(settings, *, store=None, index=None):
+def _service(settings, *, store=None, index=None, llm=None):
     store = store if store is not None else FakeStore()
     index = index if index is not None else FakeIndex()
-    return SearchService(settings=settings, store=store, index=index), store, index
+    return SearchService(settings=settings, store=store, index=index, llm=llm), store, index
 
 
 def test_initialize_initializes_store_then_fits_full_snapshot(tmp_path) -> None:
@@ -266,6 +279,29 @@ def test_search_accepts_k_bounds_and_returns_index_hits(tmp_path) -> None:
     assert service.search("alpha", k=1) == [hit]
     assert service.search("alpha", k=50) == [hit]
     assert index.search_calls == [("alpha", 1), ("alpha", 50)]
+
+
+
+@pytest.mark.parametrize(
+    ("question", "k", "expected_code"),
+    [
+        # question is validated before k
+        ("!!!", 0, "empty_question"),
+        ("alpha", 51, "invalid_k"),
+    ],
+)
+def test_ask_validates_question_then_k(
+    tmp_path, question: str, k: int, expected_code: str
+) -> None:
+    settings = make_settings(tmp_path, llm_enabled=True)
+    llm = FakeLlm()
+    service, _, _ = _service(settings, llm=llm)
+
+    with pytest.raises(DocSearchError) as exc_info:
+        service.ask(question, k)
+
+    assert_docsearch_error(exc_info.value, expected_code, 400)
+    assert llm.calls == []
 
 
 

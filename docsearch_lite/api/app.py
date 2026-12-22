@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .. import __version__
+from ..adapters.ollama import OllamaChatClient
 from ..adapters.sqlite import SQLiteIndexStore
 from ..config import Settings
 from ..tfidf import Tfidf
@@ -26,7 +27,16 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 def build_service(settings: Settings) -> SearchService:
     store = SQLiteIndexStore(settings.db_path)
     index = Tfidf()
-    return SearchService(settings=settings, store=store, index=index)
+    llm = (
+        OllamaChatClient(
+            settings.ollama_base_url,
+            settings.ollama_model,
+            timeout_seconds=settings.ollama_timeout_seconds,
+        )
+        if settings.llm_enabled
+        else None
+    )
+    return SearchService(settings=settings, store=store, index=index, llm=llm)
 
 
 def create_app(

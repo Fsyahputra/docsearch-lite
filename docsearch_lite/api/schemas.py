@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 
 class IngestRequest(BaseModel):
@@ -77,6 +77,15 @@ class HealthResponse(BaseModel):
     index: IndexStatsResponse
 
 
+class AskRequest(BaseModel):
+    """JSON body for the optional ``POST /ask`` endpoint."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str
+    k: StrictInt = 5
+
+
 class AskCitationResponse(BaseModel):
     """A retrieved chunk cited by an answer."""
 
@@ -84,6 +93,13 @@ class AskCitationResponse(BaseModel):
     document_id: str
     file_name: str
     snippet: str
+
+
+class AskResponse(BaseModel):
+    """Answer text and the only chunks it may cite."""
+
+    answer: str
+    citations: list[AskCitationResponse]
 
 
 class ErrorDetail(BaseModel):
