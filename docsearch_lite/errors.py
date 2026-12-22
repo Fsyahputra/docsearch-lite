@@ -100,4 +100,3 @@ class LlmUnavailableError(DocSearchError):
     code = "llm_unavailable"
     status_code = 503
     default_message = "Local LLM is unavailable."
-

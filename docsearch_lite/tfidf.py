@@ -78,7 +78,7 @@ class Tfidf:
             return []
 
         scored: list[tuple[float, Chunk]] = []
-        for chunk, vector in zip(self.chunks, self.vectors):
+        for chunk, vector in zip(self.chunks, self.vectors, strict=False):
             score = sum(
                 query_vector[term] * vector.get(term, 0.0)
                 for term in sorted(query_vector)

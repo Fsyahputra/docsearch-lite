@@ -49,9 +49,7 @@ def _validate_base_url(base_url: str) -> str:
         raise ValueError("base_url must not contain credentials")
     if parsed.query or parsed.fragment or "?" in candidate or "#" in candidate:
         raise ValueError("base_url must not contain a query or fragment")
-    if parsed.netloc.endswith(":") or (
-        port is not None and not 1 <= port <= 65535
-    ):
+    if parsed.netloc.endswith(":") or (port is not None and not 1 <= port <= 65535):
         raise ValueError("base_url port must be an integer between 1 and 65535")
 
     return candidate.rstrip("/")
@@ -100,14 +98,10 @@ class OllamaChatClient:
         )
 
         try:
-            with _OPENER.open(
-                http_request, timeout=self._timeout_seconds
-            ) as response:
+            with _OPENER.open(http_request, timeout=self._timeout_seconds) as response:
                 status = response.getcode()
                 if not isinstance(status, int) or not 200 <= status < 300:
-                    raise LlmUnavailableError(
-                        f"Local Ollama returned HTTP {status}."
-                    )
+                    raise LlmUnavailableError(f"Local Ollama returned HTTP {status}.")
                 raw_body = response.read()
         except LlmUnavailableError:
             raise
@@ -122,9 +116,7 @@ class OllamaChatClient:
             http.client.HTTPException,
         ) as exc:
             detail = str(exc) or exc.__class__.__name__
-            raise LlmUnavailableError(
-                f"Local Ollama request failed: {detail}"
-            ) from exc
+            raise LlmUnavailableError(f"Local Ollama request failed: {detail}") from exc
 
         try:
             decoded_body = raw_body.decode("utf-8")
@@ -141,9 +133,7 @@ class OllamaChatClient:
             ) from exc
 
         if not isinstance(response_data, dict):
-            raise LlmUnavailableError(
-                "Local Ollama response must be a JSON object."
-            )
+            raise LlmUnavailableError("Local Ollama response must be a JSON object.")
         message = response_data.get("message")
         if not isinstance(message, dict):
             raise LlmUnavailableError(

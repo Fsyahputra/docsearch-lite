@@ -160,11 +160,9 @@ class SQLiteIndexStore:
                     text=row[3],
                 )
                 for row in connection.execute(
-                    (
-                        "SELECT document_id, file_name, source_path, text"
-                        " FROM documents"
-                        " ORDER BY source_path, document_id"
-                    )
+                    "SELECT document_id, file_name, source_path, text"
+                    " FROM documents"
+                    " ORDER BY source_path, document_id"
                 )
             )
             chunks = tuple(
@@ -178,12 +176,10 @@ class SQLiteIndexStore:
                     end_char=row[6],
                 )
                 for row in connection.execute(
-                    (
-                        "SELECT chunk_id, document_id, file_name, ordinal,"
-                        " text, start_char, end_char"
-                        " FROM chunks"
-                        " ORDER BY document_id, ordinal"
-                    )
+                    "SELECT chunk_id, document_id, file_name, ordinal,"
+                    " text, start_char, end_char"
+                    " FROM chunks"
+                    " ORDER BY document_id, ordinal"
                 )
             )
             term_counts: dict[str, dict[str, int]] = {}

@@ -4,16 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from docsearch_lite.models import (
-    DocumentDetail,
-    IndexSnapshot,
-    Stats,
-    IngestResult,
-)
 from docsearch_lite.errors import DocSearchError
 from docsearch_lite.ids import document_id_for_path
+from docsearch_lite.models import (
+    IndexSnapshot,
+    IngestResult,
+)
 from docsearch_lite.service import SearchService
-
 from tests.support import (
     FakeIndex,
     FakeLlm,
@@ -33,7 +30,11 @@ from tests.support import (
 def _service(settings, *, store=None, index=None, llm=None):
     store = store if store is not None else FakeStore()
     index = index if index is not None else FakeIndex()
-    return SearchService(settings=settings, store=store, index=index, llm=llm), store, index
+    return (
+        SearchService(settings=settings, store=store, index=index, llm=llm),
+        store,
+        index,
+    )
 
 
 def test_initialize_initializes_store_then_fits_full_snapshot(tmp_path) -> None:
@@ -59,8 +60,6 @@ def test_initialize_initializes_store_then_fits_full_snapshot(tmp_path) -> None:
     assert index.fit_calls[0][1] == snapshot.term_counts
 
 
-
-
 def test_ingest_recursively_reads_supported_files_and_ignores_hidden_and_foreign(
     tmp_path,
 ) -> None:
@@ -68,11 +67,11 @@ def test_ingest_recursively_reads_supported_files_and_ignores_hidden_and_foreign
     root = tmp_path / "corpus"
     a = write_text_file(root / "a.txt", "Alpha beta.")
     upper = write_text_file(root / "UPPER.TXT", "Uppercase extension.")
-    b = write_bytes_file(
+    write_bytes_file(
         root / "nested" / "b.md",
         b"\xef\xbb\xbfLine one\r\nLine two\r",
     )
-    c = write_text_file(root / "nested" / "c.markdown", "Markdown body.")
+    write_text_file(root / "nested" / "c.markdown", "Markdown body.")
     write_text_file(root / "ignored.pdf", "not a supported document")
     write_text_file(root / ".hidden.txt", "hidden file")
     write_text_file(root / ".hidden" / "inside.txt", "hidden directory")
@@ -81,7 +80,9 @@ def test_ingest_recursively_reads_supported_files_and_ignores_hidden_and_foreign
     result = service.ingest(str(root))
 
     assert result == IngestResult(documents=4, chunks=4)
-    documents = {document.source_path: document for document in store.snapshot.documents}
+    documents = {
+        document.source_path: document for document in store.snapshot.documents
+    }
     assert set(documents) == {"a.txt", "UPPER.TXT", "nested/b.md", "nested/c.markdown"}
     assert documents["nested/b.md"].text == "Line one\nLine two\n"
     assert documents["nested/b.md"].file_name == "b.md"
@@ -139,7 +140,9 @@ def test_ingest_same_file_replaces_document_and_rebuilds(tmp_path) -> None:
 
 
 def test_ingest_accepts_file_exactly_at_size_limit(tmp_path) -> None:
-    settings = make_settings(tmp_path, max_file_bytes=5, chunk_size=1000, chunk_overlap=0)
+    settings = make_settings(
+        tmp_path, max_file_bytes=5, chunk_size=1000, chunk_overlap=0
+    )
     root = tmp_path / "corpus"
     write_text_file(root / "exact.txt", "hello")
     service, _, _ = _service(settings)
@@ -169,7 +172,9 @@ def test_ingest_empty_or_unsupported_folder_is_success(tmp_path) -> None:
 def test_ingest_fails_fast_without_writing_on_invalid_file(
     tmp_path, name: str, content: bytes, expected_code: str
 ) -> None:
-    settings = make_settings(tmp_path, max_file_bytes=10, chunk_size=1000, chunk_overlap=0)
+    settings = make_settings(
+        tmp_path, max_file_bytes=10, chunk_size=1000, chunk_overlap=0
+    )
     root = tmp_path / "corpus"
     write_text_file(root / "a-valid.txt", "valid")
     write_bytes_file(root / name, content)
@@ -187,7 +192,6 @@ def test_ingest_fails_fast_without_writing_on_invalid_file(
         assert exc_info.value.details.get("max_bytes") == 10
 
 
-
 def test_ingest_maps_unreadable_file_without_writing(tmp_path, monkeypatch) -> None:
     settings = make_settings(tmp_path)
     root = tmp_path / "corpus"
@@ -203,7 +207,9 @@ def test_ingest_maps_unreadable_file_without_writing(tmp_path, monkeypatch) -> N
     assert index.fit_calls == []
 
 
-def test_ingest_maps_unreadable_directory_without_writing(tmp_path, monkeypatch) -> None:
+def test_ingest_maps_unreadable_directory_without_writing(
+    tmp_path, monkeypatch
+) -> None:
     settings = make_settings(tmp_path)
     root = tmp_path / "corpus"
     write_text_file(root / "doc.txt", "content")
@@ -243,7 +249,10 @@ def test_ingest_rebuild_includes_existing_snapshot_after_commit(tmp_path) -> Non
     assert store.calls.index("upsert") < store.calls.index("load")
     assert len(index.fit_calls) == 1
     fitted_chunks = index.fit_calls[0][0]
-    assert {chunk.document_id for chunk in fitted_chunks} == {"old-doc", document_id_for_path(root / "new.txt")}
+    assert {chunk.document_id for chunk in fitted_chunks} == {
+        "old-doc",
+        document_id_for_path(root / "new.txt"),
+    }
     assert len(store.snapshot.documents) == 2
 
 
@@ -281,7 +290,6 @@ def test_search_accepts_k_bounds_and_returns_index_hits(tmp_path) -> None:
     assert index.search_calls == [("alpha", 1), ("alpha", 50)]
 
 
-
 @pytest.mark.parametrize(
     ("question", "k", "expected_code"),
     [
@@ -302,6 +310,3 @@ def test_ask_validates_question_then_k(
 
     assert_docsearch_error(exc_info.value, expected_code, 400)
     assert llm.calls == []
-
-
-

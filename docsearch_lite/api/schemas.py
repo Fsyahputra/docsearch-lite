@@ -12,7 +12,9 @@ class IngestRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    path: str = Field(description="Folder path, relative to the server cwd or absolute.")
+    path: str = Field(
+        description="Folder path, relative to the server cwd or absolute."
+    )
 
 
 class IngestResponse(BaseModel):

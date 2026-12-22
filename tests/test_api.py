@@ -8,9 +8,8 @@ from fastapi.testclient import TestClient
 from docsearch_lite.adapters.sqlite import SQLiteIndexStore
 from docsearch_lite.api.app import create_app
 from docsearch_lite.errors import LlmUnavailableError
-from docsearch_lite.tfidf import Tfidf
 from docsearch_lite.service import SearchService
-
+from docsearch_lite.tfidf import Tfidf
 from tests.support import (
     MANIFEST,
     SAMPLE_DATA,
@@ -79,9 +78,7 @@ def test_search_offsets_snippet_and_document_detail(ingested_client) -> None:
     assert search.status_code == 200, search.text
     hit = search.json()["results"][0]
 
-    document_response = ingested_client.get(
-        f"/documents/{hit['document_id']}"
-    )
+    document_response = ingested_client.get(f"/documents/{hit['document_id']}")
     assert document_response.status_code == 200, document_response.text
     document = document_response.json()
     assert set(document) == {
@@ -96,9 +93,7 @@ def test_search_offsets_snippet_and_document_detail(ingested_client) -> None:
     assert document["text"][hit["start_char"] : hit["end_char"]] == hit["snippet"]
 
     matching_chunks = [
-        chunk
-        for chunk in document["chunks"]
-        if chunk["chunk_id"] == hit["chunk_id"]
+        chunk for chunk in document["chunks"] if chunk["chunk_id"] == hit["chunk_id"]
     ]
     assert len(matching_chunks) == 1
     chunk = matching_chunks[0]
@@ -178,7 +173,6 @@ def test_ingest_body_validation_and_path_errors(client, tmp_path) -> None:
         assert_error(response, status_code, code)
 
 
-
 def test_unknown_route_uses_http_error_envelope(client) -> None:
     response = client.get("/route-that-does-not-exist")
     assert_error(response, 404, "http_error")
@@ -218,9 +212,7 @@ def test_ask_disabled_and_validation_envelopes(client) -> None:
     missing = client.post("/ask", json={})
     assert_error(missing, 422, "validation_error")
 
-    extra = client.post(
-        "/ask", json={"question": "apa itu chunking?", "extra": True}
-    )
+    extra = client.post("/ask", json={"question": "apa itu chunking?", "extra": True})
     assert_error(extra, 422, "validation_error")
 
 
@@ -237,16 +229,12 @@ def test_ask_no_hit_and_success_with_fake_llm(tmp_path) -> None:
     with TestClient(app) as client:
         _ingest_sample(client)
 
-        search = client.get(
-            "/search", params={"q": "sliding window", "k": 2}
-        )
+        search = client.get("/search", params={"q": "sliding window", "k": 2})
         assert search.status_code == 200, search.text
         search_hits = search.json()["results"]
         assert search_hits
 
-        response = client.post(
-            "/ask", json={"question": "sliding window", "k": 2}
-        )
+        response = client.post("/ask", json={"question": "sliding window", "k": 2})
         assert response.status_code == 200, response.text
         body = response.json()
         assert body["answer"] == "Jawaban dari konteks lokal."
@@ -261,9 +249,7 @@ def test_ask_no_hit_and_success_with_fake_llm(tmp_path) -> None:
             assert hit["chunk_id"] in prompt
             assert hit["snippet"] in prompt
 
-        no_hit = client.post(
-            "/ask", json={"question": "zzzznotfound", "k": 2}
-        )
+        no_hit = client.post("/ask", json={"question": "zzzznotfound", "k": 2})
         assert no_hit.status_code == 200, no_hit.text
         assert no_hit.json() == {
             "answer": "No relevant documents found.",

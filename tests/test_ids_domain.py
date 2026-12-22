@@ -1,4 +1,4 @@
-"""Contract tests for identifiers."""
+"""Tests for document and chunk identifiers."""
 
 from __future__ import annotations
 
@@ -36,4 +36,3 @@ def test_document_ids_differ_for_different_paths(tmp_path) -> None:
 def test_chunk_id_format() -> None:
     assert chunk_id_for("abc123", 0) == "abc123:0"
     assert chunk_id_for("abc123", 7) == "abc123:7"
-

@@ -6,7 +6,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from docsearch_lite.api.app import create_app
-
 from tests.support import SAMPLE_DATA, make_settings
 
 

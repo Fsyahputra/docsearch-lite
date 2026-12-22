@@ -10,22 +10,22 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from docsearch_lite.config import Settings
+from docsearch_lite.errors import DocSearchError
+from docsearch_lite.ids import chunk_id_for
 from docsearch_lite.models import (
     Chunk,
     Document,
     IndexSnapshot,
-    Stats,
     SearchHit,
+    Stats,
 )
-from docsearch_lite.errors import DocSearchError
-from docsearch_lite.ids import chunk_id_for
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_DATA = REPO_ROOT / "sample_data"
 MANIFEST_PATH = REPO_ROOT / "tests" / "fixtures" / "manifest.json"
-MANIFEST: list[dict[str, str]] = json.loads(
-    MANIFEST_PATH.read_text(encoding="utf-8")
-)["documents"]
+MANIFEST: list[dict[str, str]] = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))[
+    "documents"
+]
 
 
 def make_document(
@@ -181,8 +181,7 @@ class FakeStore:
             documents=documents,
             chunks=chunks,
             term_counts={
-                chunk_id: dict(counts)
-                for chunk_id, counts in self._term_counts.items()
+                chunk_id: dict(counts) for chunk_id, counts in self._term_counts.items()
             },
         )
 
@@ -203,7 +202,11 @@ class FakeStore:
     ) -> None:
         self.calls.append("upsert")
         self.upsert_calls.append(
-            (tuple(documents), tuple(chunks), {k: dict(v) for k, v in term_counts.items()})
+            (
+                tuple(documents),
+                tuple(chunks),
+                {k: dict(v) for k, v in term_counts.items()},
+            )
         )
         self._replace(documents, chunks, term_counts)
 
@@ -258,7 +261,9 @@ class FakeIndex:
 
     def __init__(self, hits: Sequence[SearchHit] | None = None) -> None:
         self.hits = list(hits or [])
-        self.fit_calls: list[tuple[tuple[Chunk, ...], Mapping[str, Mapping[str, int]] | None]] = []
+        self.fit_calls: list[
+            tuple[tuple[Chunk, ...], Mapping[str, Mapping[str, int]] | None]
+        ] = []
         self.search_calls: list[tuple[str, int]] = []
         self.stats = Stats(documents=0, chunks=0, terms=0)
 

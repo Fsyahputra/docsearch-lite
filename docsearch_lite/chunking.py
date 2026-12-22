@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 
-from .models import Chunk, Document
 from .ids import chunk_id_for
+from .models import Chunk, Document
 
 DEFAULT_CHUNK_SIZE = 800
 DEFAULT_CHUNK_OVERLAP = 100
@@ -28,8 +28,7 @@ def split_chunks(
         raise ValueError("chunk_overlap must be smaller than chunk_size")
 
     words = [
-        (match.start(), match.end())
-        for match in _WORD_PATTERN.finditer(document.text)
+        (match.start(), match.end()) for match in _WORD_PATTERN.finditer(document.text)
     ]
     chunks: list[Chunk] = []
     i = 0
@@ -37,10 +36,7 @@ def split_chunks(
 
     while i < len(words):
         j = i
-        while (
-            j + 1 < len(words)
-            and words[j + 1][1] - words[i][0] <= chunk_size
-        ):
+        while j + 1 < len(words) and words[j + 1][1] - words[i][0] <= chunk_size:
             j += 1
 
         start = words[i][0]

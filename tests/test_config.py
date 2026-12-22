@@ -1,4 +1,4 @@
-"""Contract tests for Settings parsing and validation."""
+"""Tests for Settings parsing and validation."""
 
 from __future__ import annotations
 

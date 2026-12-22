@@ -1,4 +1,4 @@
-"""Contract tests for the manual TF-IDF index."""
+"""Tests for the manual TF-IDF index."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import pytest
 
 from docsearch_lite.models import Stats
 from docsearch_lite.tfidf import Tfidf
-
 from tests.support import make_chunk
 
 
@@ -69,8 +68,7 @@ def _cosine(
             term, document_frequencies, n_chunks
         )
     chunk_weights = {
-        term: (1 + math.log(count))
-        * _idf(term, document_frequencies, n_chunks)
+        term: (1 + math.log(count)) * _idf(term, document_frequencies, n_chunks)
         for term, count in chunk_counts.items()
         if document_frequencies[term] > 0
     }

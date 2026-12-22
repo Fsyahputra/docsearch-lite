@@ -89,7 +89,8 @@ class Settings:
             or (ollama_port is not None and not 1 <= ollama_port <= 65535)
         ):
             raise ValueError(
-                "ollama_base_url must be a local HTTP URL on localhost, 127.0.0.1, or ::1"
+                "ollama_base_url must be a local HTTP URL on localhost, "
+                "127.0.0.1, or ::1"
             )
         if not self.ollama_model.strip():
             raise ValueError("ollama_model must not be empty")

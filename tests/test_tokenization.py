@@ -1,4 +1,4 @@
-"""Contract tests for Unicode normalization, tokenization, and term counts."""
+"""Tests for Unicode normalization, tokenization, and term counts."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def test_tokenize_indonesian_keeps_stopwords_and_digits() -> None:
 
 
 def test_tokenize_preserves_duplicates_and_nfkc_forms() -> None:
-    assert tokenize("ＦＵＬＬ full FULL café Café") == [
+    assert tokenize("ＦＵＬＬ full FULL café Café") == [  # noqa: RUF001
         "full",
         "full",
         "full",

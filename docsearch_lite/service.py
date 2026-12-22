@@ -9,22 +9,12 @@ from pathlib import Path
 
 from .chunking import split_chunks
 from .config import Settings
-from .models import (
-    AskAnswer,
-    AskCitation,
-    Chunk,
-    Document,
-    DocumentDetail,
-    Stats,
-    IngestResult,
-    SearchHit,
-)
 from .errors import (
     DocSearchError,
     DocumentNotFoundError,
     EmptyFileError,
-    EmptyQuestionError,
     EmptyQueryError,
+    EmptyQuestionError,
     FileDecodeError,
     FileTooLargeError,
     FileUnreadableError,
@@ -37,6 +27,16 @@ from .errors import (
 )
 from .ids import document_id_for_path
 from .interfaces import IndexStore, LlmClient
+from .models import (
+    AskAnswer,
+    AskCitation,
+    Chunk,
+    Document,
+    DocumentDetail,
+    IngestResult,
+    SearchHit,
+    Stats,
+)
 from .tfidf import Tfidf
 from .tokenization import count_terms, tokenize
 
@@ -72,7 +72,7 @@ def _scan_directory(root: Path, *, root_display_path: str) -> list[_ScanEvent]:
             with os.scandir(directory) as iterator:
                 entries = sorted(iterator, key=lambda entry: entry.name)
         except OSError:
-            detail_path = root_display_path if not relative_dir else relative_dir
+            detail_path = relative_dir if relative_dir else root_display_path
             events.append(
                 _ScanEvent(
                     relative_dir,
@@ -107,7 +107,9 @@ def _scan_directory(root: Path, *, root_display_path: str) -> list[_ScanEvent]:
     return events
 
 
-def _load_document(file_path: Path, relative_path: str, max_file_bytes: int) -> Document:
+def _load_document(
+    file_path: Path, relative_path: str, max_file_bytes: int
+) -> Document:
     """Read and validate one candidate file. Size is checked before the content."""
     try:
         stat_result = file_path.stat()

@@ -11,8 +11,8 @@ from .. import __version__
 from ..adapters.ollama import OllamaChatClient
 from ..adapters.sqlite import SQLiteIndexStore
 from ..config import Settings
-from ..tfidf import Tfidf
 from ..service import SearchService
+from ..tfidf import Tfidf
 from .errors import install_error_handlers
 from .routes import router
 

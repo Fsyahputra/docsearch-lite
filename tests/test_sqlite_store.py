@@ -1,4 +1,4 @@
-"""Contract tests for the real SQLite raw-snapshot store."""
+"""Tests for the SQLite raw-snapshot store."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import pytest
 
 from docsearch_lite.adapters.sqlite import SQLiteIndexStore
 from docsearch_lite.models import IndexSnapshot
-
 from tests.support import make_chunk, make_document
 
 
@@ -119,7 +118,6 @@ def test_initialize_creates_parent_file_and_schema(tmp_path) -> None:
         conn.close()
 
 
-
 def test_upsert_load_snapshot_lookup_and_ordering(tmp_path) -> None:
     store = _store(tmp_path / "store.sqlite3")
     documents, chunks, term_counts = _initial_data()
@@ -196,21 +194,27 @@ def test_update_replaces_old_chunks_and_term_counts(tmp_path) -> None:
     ]
     doc_a = next(doc for doc in snapshot.documents if doc.document_id == "doc-a")
     assert doc_a.text == "replacement"
-    assert [chunk.chunk_id for chunk in snapshot.chunks if chunk.document_id == "doc-a"] == [
-        "doc-a:0"
-    ]
+    assert [
+        chunk.chunk_id for chunk in snapshot.chunks if chunk.document_id == "doc-a"
+    ] == ["doc-a:0"]
     assert snapshot.term_counts["doc-a:0"] == {"replacement": 1}
     assert "doc-a:1" not in snapshot.term_counts
     assert store.get_chunks("doc-a")[0].text == "replacement"
 
     conn = sqlite3.connect(db_path)
     try:
-        assert conn.execute(
-            "SELECT COUNT(*) FROM chunks WHERE chunk_id = 'doc-a:1'"
-        ).fetchone()[0] == 0
-        assert conn.execute(
-            "SELECT COUNT(*) FROM term_counts WHERE chunk_id = 'doc-a:1'"
-        ).fetchone()[0] == 0
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) FROM chunks WHERE chunk_id = 'doc-a:1'"
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) FROM term_counts WHERE chunk_id = 'doc-a:1'"
+            ).fetchone()[0]
+            == 0
+        )
     finally:
         conn.close()
 
@@ -262,7 +266,7 @@ def test_invalid_batch_rolls_back_document_and_chunk_changes(tmp_path) -> None:
         end_char=6,
     )
 
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         store.upsert_documents(
             [updated_a],
             [new_a_chunk, orphan_chunk],

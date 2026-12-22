@@ -1,7 +1,8 @@
-"""Contract tests for the local Ollama adapter using a loopback mock server."""
+"""Tests for the local Ollama adapter against a loopback mock server."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import threading
 import time
@@ -59,10 +60,8 @@ class _MockOllamaHandler(BaseHTTPRequestHandler):
 
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
-        try:
+        with contextlib.suppress(OSError):
             self.wfile.write(payload)
-        except OSError:
-            pass
 
     def log_message(self, format: str, *args: object) -> None:
         return

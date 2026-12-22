@@ -1,13 +1,14 @@
-"""Contract tests for deterministic word-window chunking."""
+"""Tests for deterministic word-window chunking."""
 
 from __future__ import annotations
+
+import itertools
 
 import pytest
 
 from docsearch_lite.chunking import split_chunks
-from docsearch_lite.models import Document
 from docsearch_lite.ids import chunk_id_for
-
+from docsearch_lite.models import Document
 from tests.support import make_document
 
 
@@ -47,7 +48,7 @@ def test_zero_overlap_has_no_repeated_chunks() -> None:
         ("three", 8, 13),
         ("four", 14, 18),
     ]
-    for previous, current in zip(chunks, chunks[1:]):
+    for previous, current in itertools.pairwise(chunks):
         assert current.start_char >= previous.end_char
 
 
