@@ -1,0 +1,1 @@
+"""Canonical DocSearch Lite tests."""
