@@ -1,0 +1,46 @@
+{
+  "documents": [
+    {
+      "path": "sample_data/english/offline_search.txt",
+      "language": "en",
+      "title": "Offline Document Search",
+      "suggested_query": "offline search",
+      "expected_file": "offline_search.txt"
+    },
+    {
+      "path": "sample_data/english/chunking_windows.txt",
+      "language": "en",
+      "title": "Chunking Windows",
+      "suggested_query": "sliding window",
+      "expected_file": "chunking_windows.txt"
+    },
+    {
+      "path": "sample_data/english/tfidf_ranking.txt",
+      "language": "en",
+      "title": "TF-IDF Ranking",
+      "suggested_query": "inverse document frequency",
+      "expected_file": "tfidf_ranking.txt"
+    },
+    {
+      "path": "sample_data/indonesian/pencarian_arsip.txt",
+      "language": "id",
+      "title": "Pencarian Arsip Offline",
+      "suggested_query": "pencarian arsip",
+      "expected_file": "pencarian_arsip.txt"
+    },
+    {
+      "path": "sample_data/indonesian/potongan_paragraf.txt",
+      "language": "id",
+      "title": "Potongan Paragraf",
+      "suggested_query": "potongan paragraf",
+      "expected_file": "potongan_paragraf.txt"
+    },
+    {
+      "path": "sample_data/indonesian/sqlite_persistence.txt",
+      "language": "id",
+      "title": "Penyimpanan SQLite",
+      "suggested_query": "penyimpanan SQLite",
+      "expected_file": "sqlite_persistence.txt"
+    }
+  ]
+}

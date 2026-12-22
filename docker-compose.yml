@@ -1,0 +1,40 @@
+# DocSearch Lite — one-command local stack.
+#
+#   docker compose up --build          # start the service on http://127.0.0.1:8000
+#   docker compose --profile test run --rm test   # run the test suite
+#
+# The core service runs fully offline. The optional /ask endpoint needs a local
+# Ollama instance; see docker-compose.llm.yml.
+
+services:
+  app:
+    build:
+      context: .
+      target: base
+    image: docsearch-lite:local
+    ports:
+      - "${DOCSEARCH_HTTP_PORT:-8000}:8000"
+    environment:
+      DOCSEARCH_DB_PATH: /data/docsearch.db
+      DOCSEARCH_LLM_ENABLED: ${DOCSEARCH_LLM_ENABLED:-false}
+      DOCSEARCH_OLLAMA_BASE_URL: ${DOCSEARCH_OLLAMA_BASE_URL:-http://127.0.0.1:11434}
+      DOCSEARCH_OLLAMA_MODEL: ${DOCSEARCH_OLLAMA_MODEL:-qwen2.5:0.5b}
+    volumes:
+      # Named volume: the index survives container recreation and restarts.
+      - docsearch-data:/data
+      # Read-only corpus so POST /ingest {"path": "./sample_data"} works as-is.
+      - ./sample_data:/app/sample_data:ro
+    restart: unless-stopped
+
+  test:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    image: docsearch-lite:test
+    environment:
+      DOCSEARCH_DB_PATH: /tmp/docsearch-test.db
+    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+
+volumes:
+  docsearch-data:

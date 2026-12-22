@@ -84,3 +84,19 @@ class DocumentNotFoundError(DocSearchError):
     default_message = "Document not found."
 
 
+class EmptyQuestionError(DocSearchError):
+    code = "empty_question"
+    status_code = 400
+    default_message = "Question must contain at least one searchable token."
+
+
+class LlmDisabledError(DocSearchError):
+    code = "llm_disabled"
+    status_code = 503
+    default_message = "LLM answering is disabled."
+
+
+class LlmUnavailableError(DocSearchError):
+    code = "llm_unavailable"
+    status_code = 503
+    default_message = "Local LLM is unavailable."

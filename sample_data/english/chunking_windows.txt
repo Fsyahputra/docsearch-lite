@@ -1,0 +1,3 @@
+Chunking Windows
+
+Long notes are split into smaller chunks before ranking. A sliding window can move across the text, and a little overlap keeps important context near both sides. Each chunk keeps its own position so results remain easy to inspect.

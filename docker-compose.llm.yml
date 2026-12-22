@@ -1,0 +1,19 @@
+# Override for the optional self-hosted LLM answer endpoint.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.llm.yml up --build
+#
+# Ollama runs on the host. The application only accepts loopback LLM URLs
+# (see ARCHITECTURE.md), so the container joins the host network namespace
+# instead of publishing ports: 127.0.0.1:11434 inside the container is the
+# host's Ollama, and no traffic leaves the machine.
+
+services:
+  app:
+    network_mode: host
+    ports: !reset []
+    environment:
+      DOCSEARCH_HOST: 127.0.0.1
+      DOCSEARCH_PORT: ${DOCSEARCH_PORT:-8000}
+      DOCSEARCH_LLM_ENABLED: "true"
+      DOCSEARCH_OLLAMA_BASE_URL: http://127.0.0.1:11434
+      DOCSEARCH_OLLAMA_MODEL: ${DOCSEARCH_OLLAMA_MODEL:-qwen2.5:0.5b}

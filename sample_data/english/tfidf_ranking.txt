@@ -1,0 +1,3 @@
+TF-IDF Ranking
+
+Term frequency shows how often a word appears in one chunk. Inverse document frequency gives rare words more weight across the collection. Combined with normalization, these signals help a useful result rise above common filler words.
