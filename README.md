@@ -10,7 +10,8 @@ uv sync
 uv run python -m docsearch_lite
 ```
 
-Service listens on http://127.0.0.1:8000.
+Service listens on http://127.0.0.1:8000. The index is rebuilt from SQLite on
+startup, so ingestion survives a restart.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/ingest \

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .. import __version__
-from ..store import MemoryStore
+from ..adapters.sqlite import SQLiteIndexStore
 from ..config import Settings
 from ..tfidf import Tfidf
 from ..service import SearchService
@@ -24,7 +24,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 def build_service(settings: Settings) -> SearchService:
-    store = MemoryStore()
+    store = SQLiteIndexStore(settings.db_path)
     index = Tfidf()
     return SearchService(settings=settings, store=store, index=index)
 

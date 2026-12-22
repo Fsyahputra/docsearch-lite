@@ -5,12 +5,19 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from docsearch_lite.store import MemoryStore
+from docsearch_lite.adapters.sqlite import SQLiteIndexStore
 from docsearch_lite.api.app import create_app
 from docsearch_lite.tfidf import Tfidf
 from docsearch_lite.service import SearchService
 
-from tests.support import MANIFEST, SAMPLE_DATA, SpyStore, assert_error, make_settings, write_text_file
+from tests.support import (
+    MANIFEST,
+    SAMPLE_DATA,
+    SpyStore,
+    assert_error,
+    make_settings,
+    write_text_file,
+)
 
 
 def _ingest_sample(client) -> dict:
@@ -174,9 +181,30 @@ def test_unknown_route_uses_http_error_envelope(client) -> None:
     assert_error(response, 404, "http_error")
 
 
+def test_lifespan_rebuilds_index_after_restart(tmp_path) -> None:
+    settings = make_settings(tmp_path)
+    with TestClient(create_app(settings)) as first:
+        assert first.get("/health").json()["index"] == {
+            "documents": 0,
+            "chunks": 0,
+            "terms": 0,
+        }
+        _ingest_sample(first)
+        assert first.get("/health").json()["index"]["documents"] == 6
+
+    with TestClient(create_app(settings)) as second:
+        health = second.get("/health")
+        assert health.status_code == 200
+        assert health.json()["index"]["documents"] == 6
+        assert health.json()["index"]["chunks"] == 6
+        search = second.get("/search", params={"q": "pencarian arsip"})
+        assert search.status_code == 200, search.text
+        assert search.json()["results"][0]["file_name"] == "pencarian_arsip.txt"
+
+
 def test_search_and_health_do_not_touch_the_store(tmp_path) -> None:
     settings = make_settings(tmp_path)
-    real_store = MemoryStore()
+    real_store = SQLiteIndexStore(settings.db_path)
     spy_store = SpyStore(real_store)
     service = SearchService(
         settings=settings,
