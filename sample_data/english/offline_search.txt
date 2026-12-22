@@ -1,0 +1,3 @@
+Offline Document Search
+
+A small offline search tool keeps every document on the local machine. The query is matched against stored text, so the search can continue without an internet connection. Clear file names and simple metadata help people find the right result.

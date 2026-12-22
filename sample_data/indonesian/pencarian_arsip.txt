@@ -1,0 +1,3 @@
+Pencarian Arsip Offline
+
+Arsip dapat disimpan di perangkat yang sama dengan aplikasi. Pencarian arsip memakai teks yang sudah tersimpan sehingga pengguna tetap dapat menemukan catatan tanpa koneksi internet. Judul yang ringkas membantu pemeriksaan hasil.

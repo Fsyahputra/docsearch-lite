@@ -1,0 +1,3 @@
+Potongan Paragraf
+
+Teks panjang dibagi menjadi potongan paragraf agar lebih mudah diperiksa. Setiap potongan menyimpan posisi awal dan akhir, sementara jeda kecil pada batas membantu menjaga konteks. Hasil pencarian dapat ditelusuri kembali ke potongan yang sesuai.

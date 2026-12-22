@@ -1,0 +1,3 @@
+Penyimpanan SQLite
+
+Teks mentah disimpan dalam SQLite bersama metadata dokumen. Saat aplikasi dibuka ulang, data tersebut dapat dibaca dari database tanpa mengulang proses dari awal. Ringkasan indeks dibangun ulang setelah perubahan, sedangkan teks asli tetap menjadi acuan.
