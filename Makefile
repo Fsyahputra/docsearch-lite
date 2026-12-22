@@ -11,7 +11,7 @@ PYTHON ?= python
 UV ?= uv
 
 .DEFAULT_GOAL := help
-.PHONY: help install run test check docker-build up down logs docker-test docker-llm evidence
+.PHONY: help install run test check docker-build up down logs docker-test docker-llm
 
 help:
 	@printf '%s\n' \
@@ -26,7 +26,6 @@ help:
 		'  make logs         docker compose logs -f app' \
 		'  make docker-test  run the test suite inside the Docker image' \
 		'  make docker-llm   docker compose with local Ollama (/ask enabled)' \
-		'  make evidence     capture a reproducible endpoint transcript'
 
 install:
 	$(UV) sync
@@ -58,6 +57,3 @@ docker-test:
 
 docker-llm:
 	docker compose -f docker-compose.yml -f docker-compose.llm.yml up --build
-
-evidence:
-	bash scripts/evidence.sh
