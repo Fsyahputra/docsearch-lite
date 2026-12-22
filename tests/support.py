@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from docsearch_lite.config import Settings
 from docsearch_lite.models import (
     Chunk,
     Document,
@@ -13,7 +14,6 @@ from docsearch_lite.models import (
 )
 from docsearch_lite.ids import chunk_id_for
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 def make_document(
     *,
     document_id: str = "doc-0",
@@ -52,6 +52,23 @@ def make_chunk(
         start_char=start_char,
         end_char=end_char,
     )
+
+
+def make_settings(tmp_path: Path, **overrides: object) -> Settings:
+    values: dict[str, object] = {
+        "db_path": tmp_path / "docsearch.sqlite3",
+        "chunk_size": 800,
+        "chunk_overlap": 100,
+        "max_file_bytes": 1_000_000,
+        "llm_enabled": False,
+        "ollama_base_url": "http://127.0.0.1:11434",
+        "ollama_model": "qwen2.5:0.5b",
+        "ollama_timeout_seconds": 30.0,
+        "host": "127.0.0.1",
+        "port": 8000,
+    }
+    values.update(overrides)
+    return Settings(**values)  # type: ignore[arg-type]
 
 
 def write_text_file(path: Path, text: str) -> Path:
