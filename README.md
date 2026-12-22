@@ -177,7 +177,7 @@ the first thing to replace when the corpus grows.
 
 ## Tests
 
-**131 tests, about 3.4 s.** Each file covers one area:
+**132 tests, about 3.5 s.** Each file covers one area:
 
 | File | What it asserts |
 |---|---|
@@ -188,6 +188,7 @@ the first thing to replace when the corpus grows.
 | `test_usecases.py` | Recursive ingest, hidden and symlink rules, replacing a file, size boundary, fail-fast with no writes, error mapping, rebuild after commit, `/ask` flow |
 | `test_api.py` | End to end over HTTP with real SQLite: ingest, search, document, restart, error envelopes, LLM availability |
 | `test_config.py` | Defaults, overrides, loopback-only URLs, ranges, boolean forms |
+| `test_ingest_concurrency.py` | Two overlapping ingests leave the published index in sync with the committed snapshot |
 | `test_ids_domain.py`, `test_ollama_adapter.py` | Deterministic IDs and offsets; request shape and failure mapping of the LLM client |
 
 CI builds both image stages and runs the suite plus ruff on every push
@@ -271,7 +272,7 @@ docsearch_lite/            package
   tfidf.py                   in-memory ranking
   interfaces.py              store and LLM protocols
   models.py, ids.py, errors.py
-tests/                     131 tests, one file per area
+tests/                     132 tests, one file per area
 sample_data/                6 short documents, English and Indonesian
 docs/evidence/              screenshots used by EVIDENCE.md
 Dockerfile                  runtime and test stages

@@ -52,7 +52,8 @@ duplicate parametrisations of the same rule and service-level tests that repeate
 what the HTTP test already proved end to end. I kept the ones that pin a
 different guarantee (for example the chunk overlap test, which asserts the
 semantic promise rather than just the offsets) and merged the rest into the API
-tests. Suite now runs in about 3.4 s.
+tests. One concurrency regression test was added later, so the suite is 132
+cases and runs in about 3.5 s.
 
 **5. Wrong error code in the evidence draft.** I wrote that a disabled `/ask`
 returns `llm_unavailable`. Calling the endpoint showed `llm_disabled`, so the

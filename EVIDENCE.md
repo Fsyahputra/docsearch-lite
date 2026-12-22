@@ -24,7 +24,7 @@ $ uv run pytest -q
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-131 passed, 1 warning in 3.35s
+132 passed, 1 warning in 3.62s
 
 $ uv run ruff check .
 All checks passed!
@@ -285,7 +285,7 @@ That response was captured with the core compose file (HTTP 503).
 ## 7. Reproducing this
 
 ```bash
-make test                       # 131 tests
+make test                       # 132 tests
 make up                         # docker compose up --build, port 8000
 # then: curl -X POST localhost:8000/ingest -d '{"path":"./sample_data"}'
 make docker-llm                 # + local Ollama, /ask enabled
