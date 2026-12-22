@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import builtins
 import io
+import json
 import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -18,6 +19,14 @@ from docsearch_lite.models import (
 )
 from docsearch_lite.errors import DocSearchError
 from docsearch_lite.ids import chunk_id_for
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SAMPLE_DATA = REPO_ROOT / "sample_data"
+MANIFEST_PATH = REPO_ROOT / "tests" / "fixtures" / "manifest.json"
+MANIFEST: list[dict[str, str]] = json.loads(
+    MANIFEST_PATH.read_text(encoding="utf-8")
+)["documents"]
+
 
 def make_document(
     *,
@@ -98,6 +107,19 @@ def write_bytes_file(path: Path, data: bytes) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     return path
+
+
+def assert_error(response, status_code: int, code: str) -> dict:
+    """Assert the stable API error envelope and return ``error``."""
+    assert response.status_code == status_code, response.text
+    body = response.json()
+    assert set(body) == {"error"}, body
+    error = body["error"]
+    assert set(error) == {"code", "message", "details"}, error
+    assert error["code"] == code, error
+    assert isinstance(error["message"], str) and error["message"], error
+    assert isinstance(error["details"], dict), error
+    return error
 
 
 def assert_docsearch_error(exc: DocSearchError, code: str, status_code: int) -> None:
