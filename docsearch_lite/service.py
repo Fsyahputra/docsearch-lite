@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import stat
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -159,6 +160,9 @@ class SearchService:
         self._store = store
         self._index = index
         self._llm = llm
+        # Serialises commit-and-rebuild, so an older snapshot cannot be
+        # published after a newer one from a concurrent ingest.
+        self._ingest_lock = threading.Lock()
 
     def initialize(self) -> None:
         """Initialize the store and rebuild the in-memory index from raw data."""
@@ -216,8 +220,9 @@ class SearchService:
             for chunk in document_chunks:
                 term_counts[chunk.chunk_id] = count_terms(chunk.text)
 
-        self._store.upsert_documents(documents, chunks, term_counts)
-        self._rebuild()
+        with self._ingest_lock:
+            self._store.upsert_documents(documents, chunks, term_counts)
+            self._rebuild()
         return IngestResult(documents=len(documents), chunks=len(chunks))
 
     def _validate_k(self, k: int) -> None:
